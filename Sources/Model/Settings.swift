@@ -88,13 +88,11 @@ import Photos
         /// How many cells per row
         public lazy var cellsPerRow: (_ verticalSize: UIUserInterfaceSizeClass, _ horizontalSize: UIUserInterfaceSizeClass) -> Int = {(verticalSize: UIUserInterfaceSizeClass, horizontalSize: UIUserInterfaceSizeClass) -> Int in
             switch (verticalSize, horizontalSize) {
-            case (.compact, .regular): // iPhone5-6 portrait
-                return 3
-            case (.compact, .compact): // iPhone5-6 landscape
+            case (.compact, _): // iPhone 가로 (Plus·Pro Max 계열은 가로에서 horizontal이 regular)
                 return 5
             case (.regular, .regular): // iPad portrait/landscape
                 return 7
-            default:
+            default: // iPhone 세로 (.regular, .compact)
                 return 3
             }
         }

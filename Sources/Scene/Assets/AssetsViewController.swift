@@ -47,6 +47,9 @@ class AssetsViewController: UIViewController {
 
     private let selectionFeedback = UISelectionFeedbackGenerator()
 
+    /// 마지막으로 셀 크기를 계산한 폭(safe area 제외). 회전 등으로 폭이 바뀔 때만 다시 계산하기 위해 보관
+    private var lastLayoutWidth: CGFloat = 0
+
     init(store: AssetStore) {
         self.store = store
         dataSource = AssetsCollectionViewDataSource(fetchResult: fetchResult, store: store)
@@ -80,6 +83,11 @@ class AssetsViewController: UIViewController {
         collectionView.prefetchDataSource = dataSource
         AssetsCollectionViewDataSource.registerCellIdentifiersForCollectionView(collectionView)
 
+        // 가로 화면에서 셀이 노치(safe area) 아래로 들어가지 않도록 safe area 기준으로 배치
+        if #available(iOS 11.0, *) {
+            (collectionView.collectionViewLayout as? UICollectionViewFlowLayout)?.sectionInsetReference = .fromSafeArea
+        }
+
         let longPressRecognizer = UILongPressGestureRecognizer(target: self, action: #selector(AssetsViewController.collectionViewLongPressed(_:)))
         longPressRecognizer.minimumPressDuration = 0.5
         collectionView.addGestureRecognizer(longPressRecognizer)
@@ -90,6 +98,23 @@ class AssetsViewController: UIViewController {
     override func viewWillAppear(_ animated: Bool) {
         super.viewWillAppear(animated)
         updateCollectionViewLayout(for: traitCollection)
+    }
+
+    override func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+
+        // view가 collectionView라서 스크롤할 때마다 불리므로, 폭이 바뀐 경우(회전, safe area 변경)에만 다시 계산
+        let width = layoutWidth
+        guard width > 0, width != lastLayoutWidth else { return }
+        updateCollectionViewLayout(for: traitCollection)
+    }
+
+    /// 셀을 배치할 수 있는 폭(좌우 safe area 제외)
+    private var layoutWidth: CGFloat {
+        if #available(iOS 11.0, *) {
+            return collectionView.bounds.inset(by: collectionView.safeAreaInsets).width
+        }
+        return collectionView.bounds.width
     }
 
     func showAssets(in album: PHAssetCollection) {
@@ -156,9 +181,12 @@ class AssetsViewController: UIViewController {
     private func updateCollectionViewLayout(for traitCollection: UITraitCollection) {
         guard let collectionViewFlowLayout = collectionView.collectionViewLayout as? UICollectionViewFlowLayout else  { return }
 
+        let width = layoutWidth
+        lastLayoutWidth = width
+
         let itemSpacing = settings.list.spacing
         let itemsPerRow = settings.list.cellsPerRow(traitCollection.verticalSizeClass, traitCollection.horizontalSizeClass)
-        let itemWidth = (collectionView.bounds.width - CGFloat(itemsPerRow - 1) * itemSpacing) / CGFloat(itemsPerRow)
+        let itemWidth = (width - CGFloat(itemsPerRow - 1) * itemSpacing) / CGFloat(itemsPerRow)
         let itemSize = CGSize(width: itemWidth, height: itemWidth)
 
         collectionViewFlowLayout.minimumLineSpacing = itemSpacing

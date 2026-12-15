@@ -130,6 +130,26 @@ class PreviewViewController : UIViewController {
         super.viewWillDisappear(animated)
         fullscreen = false
     }
+
+    override func viewWillTransition(to size: CGSize, with coordinator: UIViewControllerTransitionCoordinator) {
+        super.viewWillTransition(to: size, with: coordinator)
+
+        // 회전하면 확대 배율과 contentSize·contentInset이 이전 화면 크기로 남아 이미지가 치우치거나 스크롤로 사라지므로 원래 크기로 되돌린다.
+        // (viewDidLayoutSubviews에서 처리하면 전체화면 전환으로 내비게이션 바가 숨을 때도 크기가 바뀌어 확대가 풀리므로 회전 시점에만 처리)
+        coordinator.animate(alongsideTransition: { [weak self] _ in
+            self?.resetZoom()
+        })
+    }
+
+    private func resetZoom() {
+        scrollView.setZoomScale(1, animated: false)
+        scrollView.contentInset = .zero
+        scrollView.contentOffset = .zero
+        // 처음 열었을 때와 같은 상태(.zero)로 둔다. 화면 크기로 고정하면 이후 내비게이션 바가 보이며 화면이 작아질 때 그만큼 스크롤된다
+        scrollView.contentSize = .zero
+        imageView.frame = scrollView.bounds
+        viewForZooming(in: scrollView)?.frame = scrollView.bounds
+    }
     
     private func toggleFullscreen() {
         fullscreen = !fullscreen
